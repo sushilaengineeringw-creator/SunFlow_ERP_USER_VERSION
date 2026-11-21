@@ -1,46 +1,25 @@
-# SunFlow ERP v7.0 – release notes
+# SunFlow ERP v9.0 – release notes
 
-## Architecture (audited)
-Capacitor Android shell + single-page web app (`www/index.html`), data in the phone (localStorage for records,
-IndexedDB for attachments), PDF via jsPDF, Excel via SheetJS, offline signed licences (ECDSA P-256).
-There was **no backend**, so "suspend" only worked when the user applied a code – the root cause of the bug.
+## The 10 developments
+1. **Forgot password** – Users: enter the registered mobile number → a 6-digit code is e-mailed (Google MailApp from your Gmail, ≤1 code/min, valid 10 min, blocked after 5 wrong tries) → set a new password. The admin can also e-mail-register users and **reset a password** from the Admin panel. **Admin:** a one-time **recovery code** (created at owner setup, renewable in Settings › Licence & security) lets the admin set a new password offline. *SMS OTP is not included* (needs a paid SMS gateway), and an e-mail/SMS code cannot unlock the admin key, which never leaves the phone.
+2. **Companies & FY** – One app name (“SunFlow ERP”, one line). **Multiple companies**: each has its own data; add / switch / delete in Settings › Companies or by tapping the company name under the app name; licence, users and theme are shared. The **Financial-year dropdown moved to Settings** (a chip on each page opens it); the app still opens on the current FY.
+3. **Light mode by default** (a theme you choose afterwards is remembered).
+4. **Restore → sync → reports** – after every restore (and on demand in Settings › Backup) the app re-links parties/items from restored invoices, moves numbering past restored numbers, rebuilds all reports, verifies that register = customer-wise = monthly totals, flags undated records, and offers **“Download all reports (Excel)”** – one workbook with a sheet per report.
+5. **Invoice register** – fixed column widths, centred headers, customer / details limited to two lines, chronological order (oldest first), 50 rows per page.
+6. **Purchase bills** – same treatment; the description column is capped at two lines.
+7. **Real dates** – dates are read in every common format (dd-mm-yyyy, dd/mm/yy, 15-Apr-2026, Excel serials…). A bill or invoice without a date is **never given today's date**; it appears under “No date”. Graphs have a **Monthly / Quarterly / Yearly** switch, always by invoice date; new Monthly, Quarterly and Yearly summary reports; the FY always shows its 12 months / 4 quarters.
+8. **Demo notice** – one thin continuous right-to-left text line (DEMO VERSION · start · expiry · days left · offline / renewal notes). No window, no overlay.
+9. **Stability & performance** – 248 automated checks; paged registers (only one page is drawn), debounced saving, `allowBackup` off, safe restore with safety copy. Measured in tests: 22 reports on 900 invoices + 900 bills + 600 register rows + 120 customers in ~0.2 s, registers ~65 ms, dashboard ~0.3 s, backup + checksum ~30 ms, server list of 1,500 users ~11 ms (50 per page).
+10. **Admin panel** – one compact line per user (name · status · days left), tap to open full details and actions; server-side search, status filter and paging (50 per page) for 1,000+ users. Fixed a bug where the **Modules** sheet also picked up the “New user” tick-boxes (duplicates / extra modules).
 
-## Priority 1 – licence (fixed with an authoritative server)
-* New `server/Code.gs` (Google Apps Script + Sheet): statuses Pending, Demo, Active, Suspended, Expired, Revoked;
-  server timestamps; device binding; history log; admin actions (create, suspend, reactivate, extend, modules,
-  reset device, revoke, delete). Admin secret lives only in Script properties.
-* App re-validates at login/launch, <=30 s between actions, every 5 min, on resume and when back online;
-  suspended/revoked/expired/other-device ⇒ locked screen; network loss ⇒ 72 h grace; phone-date changes detected.
-* User sees **DEMO VERSION** banner (start date, expiry date, days/hours left) and renewal warnings;
-  admin sees name, mobile, type, activation, expiry, remaining, last validation, device, history.
-* Expired: blocked, data kept, "Export my data" still offered. Suspended/revoked: nothing allowed.
+## Google Play
+`PLAY_STORE_GUIDE.md`, `docs/privacy-policy.html` (template), `scripts/android-release.js` and `.github/workflows/release-aab.yml` (signed .aab, Capacitor 8 = Android API 36, Java 21, secrets from GitHub). **Untested here** – I could not run an Android build; run it once and send me the log if it fails. Approval is Google's decision; the guide covers the usual rejection reasons (target API, privacy policy, Data safety, reviewer login, permissions).
 
-## Priority 2 – documents, profile, reports
-* Quotation/Invoice/PO/Challan PDF re-laid out: terms no longer force a half-empty page; summary, bank/signature
-  and terms flow page by page; table header repeats; page numbers; discount, tax-inclusive prices, HSN/SAC, bank per document.
-* Business Profile: legal name, type, address, city/PIN, 2 phones, email, website, GSTIN, PAN, registration,
-  contact person, signatory, UPI, payment terms, logo, signature, preview card, completeness bar, validation,
-  Save/Cancel and unsaved-changes warning.
-* Reports (19): sales register, customer-wise, item-wise, outstanding, monthly, GST rate summary, quotations;
-  purchase register, vendor-wise, GST, monthly, POs; party statement, all parties, receivable ageing; project
-  profit & expenses; GST monthly summary, GSTR-1 style list. Date range, search, sort, paging, totals, print, PDF, Excel.
+## Known limitations (not faked)
+* No real multi-device sync; data stays on each phone. Cloud backup (encrypted, Drive) is the supported alternative. A modified APK can remove the lock screen.
+* SMS OTP not included. E-mail OTP needs the licence server and a registered e-mail.
+* Auto backup can run only when the app is open (Android).
+* GST reports are reference summaries; P&L = recorded sales vs purchases only; no expense register / cash book / stock.
+* The “All reports” Excel and the Play Store files could not be tried on a phone here.
 
-## Priority 3/4
-Settings rebuilt (Business profile, Bank accounts, Transaction, Invoice print, Taxes & GST, General, Backup,
-Attachments, Modules, License, Users, Application & feedback), Menu page, rating & feedback, new SunFlow ERP
-branding/logo/icons, new palette, dashboard (alerts, recent invoices/bills, monthly sales).
-
-## Known limitations / not done (not faked)
-* Paper A5 and landscape printing not supported (A4 portrait only).
-* Not available because the app does not record the data: expense register, cash/bank book, day book,
-  payment & receipt register, profit & loss, balance sheet, stock/inventory. Invoices store a single "received" amount.
-* Data is on each phone; the server locks access but cannot read/delete phone data; a rebuilt APK can bypass the lock.
-* Rating is stored in the app (and sent to the licence server if configured); there is no Play Store integration.
-* GST name/address lookup needs your own GST API (Settings > Taxes & GST); otherwise format/check-digit/state only.
-* Live deployment of `Code.gs` and testing on a real phone are still to be done by you (tested here against a mock).
-
-## Tests (`cd tests && npm install && npm test`) – last run: 77 passed, 0 failed
-Real app + real `Code.gs` in jsdom/vm with a mock Google Sheet: GST/round-off/discount maths vs your sample
-estimates & invoices, PDF pagination (1-page and 60-item), print settings, profile/bank validation, report
-reconciliation, v6→v7 data preservation, licence flows (activate, suspend while logged in, restart, reactivate,
-expiry, midnight/hours countdown, grace, clock change, second device, forged code, wrong admin secret).
+## Tests – last run: **248 passed, 0 failed** (`cd tests && npm install && npm test`)

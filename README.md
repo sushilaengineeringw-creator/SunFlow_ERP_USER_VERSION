@@ -1,10 +1,10 @@
-# SunFlow ERP (Sushila Engineering Works)
+# SunFlow ERP
 
-Build the APK with GitHub Actions (`.github/workflows/build.yml`) – same process as before.
-
+Build the APK with GitHub Actions (`.github/workflows/build.yml`).
 1. Upload everything in this folder to the repository (keep `debug.keystore`, `icons`, `www`, `.github`).
-2. Owner setup: install the first APK, create the admin password, copy the public key
-   (Settings > License & security) into `www/pubkey.js`, rebuild → this is the **user build**.
-3. Licence server (recommended): follow `server/README.md`, put the URL in `www/config.js`, rebuild.
-4. Data/backup: see `MIGRATION_AND_ROLLBACK.md`. Release notes and limits: `RELEASE_NOTES.md`.
-No passwords or secrets are stored in this repository (the admin secret lives in Google Script properties).
+2. **Admin build:** leave `www/pubkey.js` as `const ADMIN_PUB=null;`, install, create the admin password.
+3. **User build:** copy the public key line (Menu > Settings > Licence & security) into `www/pubkey.js` in the user repository.
+4. **Server (licences, payments, cloud backup):** follow `server/README.md`, put its URL in `www/config.js`.
+5. Details: `RELEASE_NOTES.md`, `MIGRATION_AND_ROLLBACK.md`, `tests/README.md`. No secrets are stored in this repository.
+6. **Google Play:** see `PLAY_STORE_GUIDE.md` (release workflow `release-aab.yml`, privacy-policy template in `docs/`).
+7. Upgrading from v8: read `MIGRATION_AND_ROLLBACK.md` first.
